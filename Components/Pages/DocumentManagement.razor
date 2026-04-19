@@ -1,0 +1,157 @@
+@page "/documents"
+@page "/documentmanagement"
+@attribute [Authorize]
+@inject IDocumentService DocumentService
+@inject ICategoryService CategoryService
+@inject IUserService UserService
+@inject CustomAuthenticationStateProvider AuthStateProvider
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Documents</PageTitle>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+    <div>
+        <MudText Typo="Typo.h4">Document Management</MudText>
+        <MudText Typo="Typo.body2">@(_isAdmin ? "Full visibility across all documents and assignments." : "You can only manage documents assigned to your account.")</MudText>
+    </div>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateDialogAsync">Add document</MudButton>
+</MudStack>
+
+<MudPaper Class="table-shell" Elevation="0">
+    <MudTable Items="_documents" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>Title</MudTh>
+            <MudTh>Category</MudTh>
+            <MudTh>Assigned To</MudTh>
+            <MudTh>Created</MudTh>
+            <MudTh class="text-end">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Title">@context.Title</MudTd>
+            <MudTd DataLabel="Category">@context.Category?.Name</MudTd>
+            <MudTd DataLabel="Assigned To">@(context.AssignedUser?.Username ?? "Unassigned")</MudTd>
+            <MudTd DataLabel="Created">@context.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</MudTd>
+            <MudTd DataLabel="Actions" Class="text-end">
+                <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="() => OpenEditDialogAsync(context)">Edit</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="() => DeleteAsync(context.Id)">Delete</MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private readonly DialogOptions _dialogOptions = new() { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+    private List<Document> _documents = [];
+    private List<Category> _categories = [];
+    private List<User> _staffUsers = [];
+    private AuthenticatedUserSession? _session;
+    private bool _isAdmin;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _session = await AuthStateProvider.GetCurrentUserSessionAsync();
+        _isAdmin = string.Equals(_session?.Role, nameof(UserRole.Admin), StringComparison.OrdinalIgnoreCase);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_session is null)
+        {
+            return;
+        }
+
+        var role = _isAdmin ? UserRole.Admin : UserRole.Staff;
+        _documents = await DocumentService.GetVisibleDocumentsAsync(role, _session.UserId);
+        _categories = await CategoryService.GetAllAsync();
+        _staffUsers = await UserService.GetStaffUsersAsync();
+    }
+
+    private async Task OpenCreateDialogAsync()
+    {
+        var draft = new Document
+        {
+            CategoryId = _categories.FirstOrDefault()?.Id ?? 0,
+            AssignedUserId = _isAdmin ? _staffUsers.FirstOrDefault()?.Id : _session?.UserId
+        };
+
+        var dialog = await DialogService.ShowAsync<DocumentDialog>("Add document", new DialogParameters
+        {
+            ["Model"] = draft,
+            ["Categories"] = _categories,
+            ["AssignableUsers"] = _staffUsers,
+            ["IsAdmin"] = _isAdmin
+        }, _dialogOptions);
+
+        var result = await dialog.Result;
+        if (result?.Canceled != false || result.Data is not Document document)
+        {
+            return;
+        }
+
+        await ExecuteAsync(() => DocumentService.CreateAsync(document, _isAdmin ? UserRole.Admin : UserRole.Staff, _session?.UserId), "Document created successfully.");
+    }
+
+    private async Task OpenEditDialogAsync(Document document)
+    {
+        var editable = new Document
+        {
+            Id = document.Id,
+            Title = document.Title,
+            Description = document.Description,
+            CategoryId = document.CategoryId,
+            AssignedUserId = document.AssignedUserId,
+            CreatedAt = document.CreatedAt
+        };
+
+        var dialog = await DialogService.ShowAsync<DocumentDialog>("Edit document", new DialogParameters
+        {
+            ["Model"] = editable,
+            ["Categories"] = _categories,
+            ["AssignableUsers"] = _staffUsers,
+            ["IsAdmin"] = _isAdmin
+        }, _dialogOptions);
+
+        var result = await dialog.Result;
+        if (result?.Canceled != false || result.Data is not Document updatedDocument)
+        {
+            return;
+        }
+
+        await ExecuteAsync(() => DocumentService.UpdateAsync(updatedDocument, _isAdmin ? UserRole.Admin : UserRole.Staff, _session?.UserId), "Document updated successfully.");
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(
+            "Delete document",
+            new DialogParameters
+            {
+                ["Message"] = "Delete this document record?",
+                ["ConfirmText"] = "Delete"
+            },
+            _dialogOptions);
+        var result = await dialog.Result;
+        if (result?.Canceled != false || result.Data is not bool confirmed || !confirmed)
+        {
+            return;
+        }
+
+        await ExecuteAsync(() => DocumentService.DeleteAsync(id, _isAdmin ? UserRole.Admin : UserRole.Staff, _session?.UserId), "Document deleted successfully.");
+    }
+
+    private async Task ExecuteAsync(Func<Task> action, string successMessage)
+    {
+        try
+        {
+            await action();
+            Snackbar.Add(successMessage, Severity.Success);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+}

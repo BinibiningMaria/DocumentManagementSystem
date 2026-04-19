@@ -1,0 +1,28 @@
+﻿<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
+            <NotAuthorized>
+                <LayoutView Layout="typeof(EmptyLayout)">
+                    <RedirectToLogin />
+                </LayoutView>
+            </NotAuthorized>
+            <Authorizing>
+                <LayoutView Layout="typeof(EmptyLayout)">
+                    <div class="loading-shell">
+                        <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+                    </div>
+                </LayoutView>
+            </Authorizing>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="typeof(EmptyLayout)">
+            <MudPaper Class="not-found-panel" Elevation="0">
+                <MudText Typo="Typo.h4" GutterBottom="true">Page not found</MudText>
+                <MudText Typo="Typo.body1" Class="mb-4">The page you requested does not exist.</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/">Go home</MudButton>
+            </MudPaper>
+        </LayoutView>
+    </NotFound>
+</Router>

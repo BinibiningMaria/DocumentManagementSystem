@@ -1,0 +1,45 @@
+﻿<MudDialog>
+    <DialogContent>
+        <MudForm>
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="Model.Username" Label="Username" Variant="Variant.Outlined" Required="true" Immediate="true" />
+                <MudTextField @bind-Value="Model.Email" Label="Email" Variant="Variant.Outlined" InputType="InputType.Email" Required="true" />
+                <MudTextField @bind-Value="Model.FirstName" Label="Firstname" Variant="Variant.Outlined" Required="true" />
+                <MudTextField @bind-Value="Model.LastName" Label="Lastname" Variant="Variant.Outlined" Required="true" />
+                <MudTextField @bind-Value="Model.Password"
+                              Label="Password"
+                              Variant="Variant.Outlined"
+                              InputType="@PasswordInputType"
+                              Adornment="Adornment.End"
+                              AdornmentIcon="@PasswordIcon"
+                              OnAdornmentClick="@TogglePasswordVisibility"
+                              Required="@RequirePassword"
+                              HelperText="@(RequirePassword ? "Required for new users." : "Leave blank to keep the current password.")" />
+                <MudSelect T="UserRole" @bind-Value="Model.Role" Label="Role" Variant="Variant.Outlined">
+                    <MudSelectItem T="UserRole" Value="@UserRole.Admin">Admin</MudSelectItem>
+                    <MudSelectItem T="UserRole" Value="@UserRole.Staff">Staff</MudSelectItem>
+                </MudSelect>
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialogInstance { get; set; } = default!;
+    [Parameter] public User Model { get; set; } = new();
+    [Parameter] public bool RequirePassword { get; set; }
+    private bool _showPassword;
+
+    private InputType PasswordInputType => _showPassword ? InputType.Text : InputType.Password;
+    private string PasswordIcon => _showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility;
+
+    private void Cancel() => MudDialogInstance.Cancel();
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
+
+    private void Save() => MudDialogInstance.Close(DialogResult.Ok(Model));
+}

@@ -1,0 +1,57 @@
+﻿@page "/dashboard"
+@attribute [Authorize]
+@inject IDocumentService DocumentService
+@inject ICategoryService CategoryService
+@inject IUserService UserService
+@inject CustomAuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Dashboard</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">Dashboard</MudText>
+<MudText Typo="Typo.body1" Class="mb-6">Live overview of the document platform across people, categories, and ownership.</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="metric-card" Elevation="0">
+            <MudText Typo="Typo.overline">Documents</MudText>
+            <MudText Typo="Typo.h4">@_visibleDocuments</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="metric-card" Elevation="0">
+            <MudText Typo="Typo.overline">Categories</MudText>
+            <MudText Typo="Typo.h4">@_categories</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="metric-card" Elevation="0">
+            <MudText Typo="Typo.overline">Users</MudText>
+            <MudText Typo="Typo.h4">@_users</MudText>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<MudPaper Class="table-shell mt-6" Elevation="0">
+    <MudText Typo="Typo.h6" GutterBottom="true">Access summary</MudText>
+    <MudList T="string" Dense="true">
+        <MudListItem Text="Admins can manage all data, categories, documents, and users." />
+        <MudListItem Text="Staff members only see and manage documents assigned to their account." />
+        <MudListItem Text="All protected pages are secured using the custom authentication state provider." />
+    </MudList>
+</MudPaper>
+
+@code {
+    private int _visibleDocuments;
+    private int _categories;
+    private int _users;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var session = await AuthStateProvider.GetCurrentUserSessionAsync();
+        var role = Enum.TryParse<UserRole>(session?.Role, out var parsedRole) ? parsedRole : UserRole.Staff;
+
+        _visibleDocuments = (await DocumentService.GetVisibleDocumentsAsync(role, session?.UserId)).Count;
+        _categories = await CategoryService.CountAsync();
+        _users = await UserService.CountAsync();
+    }
+}

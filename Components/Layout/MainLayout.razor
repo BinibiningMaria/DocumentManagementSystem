@@ -1,0 +1,241 @@
+@inherits LayoutComponentBase
+@inject IDialogService DialogService
+@inject NavigationManager NavigationManager
+@using Microsoft.AspNetCore.WebUtilities
+
+<MudThemeProvider Theme="@_theme" />
+<MudPopoverProvider />
+<MudDialogProvider FullWidth="true" MaxWidth="MaxWidth.Medium" />
+<MudSnackbarProvider />
+
+<style>
+    :root {
+        --dms-primary: @_themeColors.Primary;
+        --dms-secondary: @_themeColors.Secondary;
+        --dms-accent: @_themeColors.Accent;
+        --dms-background: @_themeColors.Background;
+        --dms-surface: @_themeColors.Surface;
+        --dms-sidebar: @_themeColors.Sidebar;
+        --dms-sidebar-soft: @_themeColors.SidebarSoft;
+        --dms-navbar: @_themeColors.Navbar;
+        --dms-text-main: @_themeColors.TextMain;
+        --dms-text-muted: @_themeColors.TextMuted;
+        --dms-button: @_themeColors.Button;
+        --dms-button-text: @_themeColors.ButtonText;
+        --dms-input: @_themeColors.Input;
+        --dms-table-header: @_themeColors.TableHeader;
+        --dms-table-row: @_themeColors.TableRow;
+        --dms-icon: @_themeColors.Icon;
+        --dms-card: @_themeColors.Card;
+        --dms-modal: @_themeColors.Modal;
+        --dms-floating-modal: @_themeColors.FloatingModal;
+        --dms-border: @_themeColors.Border;
+        --dms-hover: @_themeColors.Hover;
+        --dms-success: @_themeColors.Success;
+        --dms-warning: @_themeColors.Warning;
+    }
+</style>
+
+<MudLayout>
+    <MudAppBar Elevation="0" Fixed="true" Class="appbar-glass">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu"
+                       Color="Color.Inherit"
+                       Edge="Edge.Start"
+                       OnClick="ToggleDrawer"
+                       Class="layout-menu-button"
+                       Style="color: var(--dms-icon);" />
+        <MudAvatar Style="background: rgba(255,255,255,0.18); color: var(--dms-button-text);">DM</MudAvatar>
+        <MudText Typo="Typo.h6" Class="ms-3" Style="color: var(--dms-text-main); font-weight: 700;">DocumentManagementSystem</MudText>
+        <MudText Typo="Typo.body2" Class="ms-3 d-none d-md-flex" Style="color: var(--dms-text-muted);">Secure document operations with role-based access</MudText>
+        <MudSpacer />
+        <AuthorizeView>
+            <Authorized Context="authContext">
+                <MudChip T="string" Style="background: rgba(255,255,255,0.14); color: var(--dms-text-main); border: 1px solid rgba(255,255,255,0.08);">
+                    @authContext.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                </MudChip>
+                <MudText Typo="Typo.body2" Class="mx-3 d-none d-sm-flex" Style="color: var(--dms-text-muted);">
+                    @($"{authContext.User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value} {authContext.User.FindFirst(System.Security.Claims.ClaimTypes.Surname)?.Value}".Trim())
+                </MudText>
+                <MudButton Variant="Variant.Filled" OnClick="ConfirmLogoutAsync" Style="background: var(--dms-button); color: var(--dms-button-text);">Logout</MudButton>
+            </Authorized>
+        </AuthorizeView>
+    </MudAppBar>
+
+    <MudDrawer @bind-Open="_drawerOpen"
+               Variant="@DrawerVariant.Responsive"
+               Breakpoint="Breakpoint.Md"
+               Elevation="1"
+               ClipMode="DrawerClipMode.Always"
+               Class="sidebar-drawer">
+        <NavMenu />
+    </MudDrawer>
+
+    <MudMainContent Class="main-content-shell">
+        <MudContainer MaxWidth="MaxWidth.False" Class="content-container">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">x</span>
+</div>
+
+@code {
+    private bool _drawerOpen = true;
+    private readonly ThemeColors _themeColors = new();
+    private MudTheme _theme = new();
+    private bool _welcomeShown;
+
+    protected override void OnInitialized()
+    {
+        _theme = new MudTheme
+        {
+            PaletteLight = new PaletteLight
+            {
+                Primary = _themeColors.Primary,
+                Secondary = _themeColors.Secondary,
+                Tertiary = _themeColors.Accent,
+                Background = _themeColors.Background,
+                Surface = _themeColors.Surface,
+                AppbarBackground = _themeColors.Navbar,
+                AppbarText = _themeColors.TextMain,
+                DrawerBackground = _themeColors.Sidebar,
+                DrawerText = _themeColors.TextMain,
+                DrawerIcon = _themeColors.Icon,
+                TextPrimary = _themeColors.TextMain,
+                TextSecondary = _themeColors.TextMuted,
+                ActionDefault = _themeColors.Icon,
+                ActionDisabled = "#94a3b8",
+                Success = _themeColors.Success,
+                Warning = _themeColors.Warning,
+                Error = "#dc2626",
+                Info = _themeColors.Accent,
+                TableLines = _themeColors.Border,
+                LinesDefault = _themeColors.Border,
+                Divider = _themeColors.Border
+            },
+            LayoutProperties = new LayoutProperties
+            {
+                DrawerWidthLeft = "280px"
+            },
+            Typography = new Typography
+            {
+                Default = new DefaultTypography
+                {
+                    FontFamily = ["Inter", "Segoe UI", "Arial", "sans-serif"]
+                },
+                H4 = new H4Typography
+                {
+                    FontWeight = "700"
+                },
+                H5 = new H5Typography
+                {
+                    FontWeight = "700"
+                },
+                H6 = new H6Typography
+                {
+                    FontWeight = "700"
+                }
+            }
+        };
+    }
+
+    private void ToggleDrawer()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_welcomeShown)
+        {
+            return;
+        }
+
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        var query = QueryHelpers.ParseQuery(uri.Query);
+        if (!query.TryGetValue("welcome", out var welcomeValues))
+        {
+            return;
+        }
+
+        _welcomeShown = true;
+        var firstName = welcomeValues.ToString();
+        var dialog = await DialogService.ShowAsync<MessageDialog>(
+            "Welcome",
+            new DialogParameters
+            {
+                ["Title"] = "Welcome",
+                ["Message"] = $"Welcome {firstName}!",
+                ["ConfirmText"] = "Continue"
+            });
+
+        await dialog.Result;
+        NavigationManager.NavigateTo(BuildUriWithoutWelcome(uri), replace: true);
+    }
+
+    private async Task ConfirmLogoutAsync()
+    {
+        var dialog = await DialogService.ShowAsync<MessageDialog>(
+            "Logout",
+            new DialogParameters
+            {
+                ["Title"] = "Logout",
+                ["Message"] = "Do you want to logout?",
+                ["ConfirmText"] = "Logout",
+                ["CancelText"] = "Cancel",
+                ["ShowCancelButton"] = true,
+                ["ConfirmColor"] = Color.Error
+            });
+
+        var confirmed = await dialog.Result;
+
+        if (confirmed?.Canceled == false)
+        {
+            NavigationManager.NavigateTo("/auth/logout", true);
+        }
+    }
+
+    private static string BuildUriWithoutWelcome(Uri uri)
+    {
+        var query = QueryHelpers.ParseQuery(uri.Query)
+            .Where(x => !string.Equals(x.Key, "welcome", StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(
+                item => item.Key,
+                item => (string?)item.Value.ToString());
+
+        return query.Count == 0
+            ? uri.GetLeftPart(UriPartial.Path)
+            : QueryHelpers.AddQueryString(uri.GetLeftPart(UriPartial.Path), query);
+    }
+
+    private sealed class ThemeColors
+    {
+        public string Primary { get; } = "#2563eb";
+        public string Secondary { get; } = "#14b8a6";
+        public string Accent { get; } = "#8b5cf6";
+        public string Background { get; } = "#f8fafc";
+        public string Surface { get; } = "#ffffff";
+        public string Sidebar { get; } = "rgba(15, 23, 42, 0.92)";
+        public string SidebarSoft { get; } = "rgba(30, 41, 59, 0.72)";
+        public string Navbar { get; } = "rgba(255, 255, 255, 0.82)";
+        public string TextMain { get; } = "#0f172a";
+        public string TextMuted { get; } = "#475569";
+        public string Button { get; } = "linear-gradient(135deg, #2563eb 0%, #8b5cf6 100%)";
+        public string ButtonText { get; } = "#ffffff";
+        public string Input { get; } = "rgba(255, 255, 255, 0.92)";
+        public string TableHeader { get; } = "#e2e8f0";
+        public string TableRow { get; } = "rgba(255, 255, 255, 0.92)";
+        public string Icon { get; } = "#1e293b";
+        public string Card { get; } = "rgba(255, 255, 255, 0.88)";
+        public string Modal { get; } = "#ffffff";
+        public string FloatingModal { get; } = "rgba(255, 255, 255, 0.94)";
+        public string Border { get; } = "rgba(148, 163, 184, 0.28)";
+        public string Hover { get; } = "rgba(37, 99, 235, 0.08)";
+        public string Success { get; } = "#16a34a";
+        public string Warning { get; } = "#d97706";
+    }
+}

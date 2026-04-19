@@ -1,0 +1,46 @@
+﻿<MudDialog>
+    <DialogContent>
+        <MudForm>
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="Model.Title" Label="Title" Variant="Variant.Outlined" Required="true" Immediate="true" />
+                <MudTextField @bind-Value="Model.Description" Label="Description" Variant="Variant.Outlined" Lines="4" Text="@Model.Description" />
+                <MudSelect T="int" @bind-Value="Model.CategoryId" Label="Category" Variant="Variant.Outlined" Required="true">
+                    @foreach (var category in Categories)
+                    {
+                        <MudSelectItem T="int" Value="@category.Id">@category.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                @if (IsAdmin)
+                {
+                    <MudSelect T="int?" @bind-Value="Model.AssignedUserId" Label="Assigned staff" Variant="Variant.Outlined">
+                        <MudSelectItem T="int?" Value="@null">Unassigned</MudSelectItem>
+                        @foreach (var user in AssignableUsers)
+                        {
+                            <MudSelectItem T="int?" Value="@user.Id">@user.Username</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
+                else
+                {
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">New and edited documents remain assigned to your account.</MudAlert>
+                }
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialogInstance { get; set; } = default!;
+    [Parameter] public Document Model { get; set; } = new();
+    [Parameter] public List<Category> Categories { get; set; } = [];
+    [Parameter] public List<User> AssignableUsers { get; set; } = [];
+    [Parameter] public bool IsAdmin { get; set; }
+
+    private void Cancel() => MudDialogInstance.Cancel();
+
+    private void Save() => MudDialogInstance.Close(DialogResult.Ok(Model));
+}

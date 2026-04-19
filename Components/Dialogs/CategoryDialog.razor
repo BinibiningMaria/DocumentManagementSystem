@@ -1,0 +1,22 @@
+﻿<MudDialog>
+    <DialogContent>
+        <MudForm>
+            <MudStack Spacing="2">
+                <MudTextField @bind-Value="Model.Name" Label="Category name" Variant="Variant.Outlined" Required="true" Immediate="true" />
+            </MudStack>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="Cancel">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialogInstance { get; set; } = default!;
+    [Parameter] public Category Model { get; set; } = new();
+
+    private void Cancel() => MudDialogInstance.Cancel();
+
+    private void Save() => MudDialogInstance.Close(DialogResult.Ok(Model));
+}

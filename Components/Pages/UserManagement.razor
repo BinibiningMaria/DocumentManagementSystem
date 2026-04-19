@@ -1,0 +1,124 @@
+@page "/users"
+@page "/usermanagement"
+@attribute [Authorize(Roles = "Admin")]
+@inject IUserService UserService
+@inject CustomAuthenticationStateProvider AuthStateProvider
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Users</PageTitle>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+    <div>
+        <MudText Typo="Typo.h4">User Management</MudText>
+        <MudText Typo="Typo.body2">Admins can create, edit, and deactivate system users.</MudText>
+    </div>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateDialogAsync">Add user</MudButton>
+</MudStack>
+
+<MudPaper Class="table-shell" Elevation="0">
+    <MudTable Items="_users" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>Username</MudTh>
+            <MudTh>Name</MudTh>
+            <MudTh>Email</MudTh>
+            <MudTh>Role</MudTh>
+            <MudTh class="text-end">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Username">@context.Username</MudTd>
+            <MudTd DataLabel="Name">@($"{context.FirstName} {context.LastName}".Trim())</MudTd>
+            <MudTd DataLabel="Email">@context.Email</MudTd>
+            <MudTd DataLabel="Role">
+                <MudChip T="string" Color="@(context.Role == UserRole.Admin ? Color.Primary : Color.Secondary)">@context.Role</MudChip>
+            </MudTd>
+            <MudTd DataLabel="Actions" Class="text-end">
+                <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="() => OpenEditDialogAsync(context)">Edit</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Error" Disabled="@(_currentUserId == context.Id)" OnClick="() => DeleteAsync(context.Id)">Delete</MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private readonly DialogOptions _dialogOptions = new() { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+    private List<User> _users = [];
+    private int? _currentUserId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _currentUserId = (await AuthStateProvider.GetCurrentUserSessionAsync())?.UserId;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => _users = await UserService.GetAllAsync();
+
+    private async Task OpenCreateDialogAsync()
+    {
+        var dialog = await DialogService.ShowAsync<UserDialog>("Add user", new DialogParameters
+        {
+            ["Model"] = new User { Role = UserRole.Staff },
+            ["RequirePassword"] = true
+        }, _dialogOptions);
+        var result = await dialog.Result;
+        if (result?.Canceled != false || result.Data is not User user)
+        {
+            return;
+        }
+
+        await ExecuteAsync(() => UserService.CreateAsync(user));
+    }
+
+    private async Task OpenEditDialogAsync(User user)
+    {
+        var dialog = await DialogService.ShowAsync<UserDialog>("Edit user", new DialogParameters
+        {
+            ["Model"] = new User
+            {
+                Id = user.Id,
+                Username = user.Username,
+                Email = user.Email,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Role = user.Role
+            },
+            ["RequirePassword"] = false
+        }, _dialogOptions);
+        var result = await dialog.Result;
+        if (result?.Canceled != false || result.Data is not User updatedUser)
+        {
+            return;
+        }
+
+        await ExecuteAsync(() => UserService.UpdateAsync(updatedUser));
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(
+            "Delete user",
+            new DialogParameters
+            {
+                ["Message"] = "Delete this user account?",
+                ["ConfirmText"] = "Delete"
+            },
+            _dialogOptions);
+        var result = await dialog.Result;
+        if (result?.Canceled != false || result.Data is not bool confirmed || !confirmed)
+        {
+            return;
+        }
+
+        await ExecuteAsync(() => UserService.DeleteAsync(id, _currentUserId));
+    }
+
+    private async Task ExecuteAsync(Func<Task<(bool Succeeded, string Message)>> action)
+    {
+        var result = await action();
+        Snackbar.Add(result.Message, result.Succeeded ? Severity.Success : Severity.Error);
+        if (result.Succeeded)
+        {
+            await LoadAsync();
+        }
+    }
+}

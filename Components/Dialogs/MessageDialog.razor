@@ -1,0 +1,35 @@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            @if (!string.IsNullOrWhiteSpace(Title))
+            {
+                <MudText Typo="Typo.h6">@Title</MudText>
+            }
+
+            <MudText Typo="Typo.body1">@Message</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        @if (ShowCancelButton)
+        {
+            <MudButton Variant="Variant.Text" OnClick="Cancel">@CancelText</MudButton>
+        }
+
+        <MudButton Variant="Variant.Filled" Color="@ConfirmColor" OnClick="Confirm">@ConfirmText</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialogInstance { get; set; } = default!;
+
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Message { get; set; } = string.Empty;
+    [Parameter] public string ConfirmText { get; set; } = "OK";
+    [Parameter] public string CancelText { get; set; } = "Cancel";
+    [Parameter] public bool ShowCancelButton { get; set; }
+    [Parameter] public Color ConfirmColor { get; set; } = Color.Primary;
+
+    private void Confirm() => MudDialogInstance.Close(DialogResult.Ok(true));
+
+    private void Cancel() => MudDialogInstance.Cancel();
+}

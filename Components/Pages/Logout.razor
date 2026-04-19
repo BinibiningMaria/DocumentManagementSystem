@@ -1,0 +1,17 @@
+@page "/logout"
+@attribute [Authorize]
+@inject NavigationManager NavigationManager
+
+<PageTitle>Logout</PageTitle>
+
+<MudPaper Class="auth-panel" Elevation="0">
+    <MudText Typo="Typo.h5">Signing out...</MudText>
+</MudPaper>
+
+@code {
+    protected override Task OnInitializedAsync()
+    {
+        NavigationManager.NavigateTo("/auth/logout", true);
+        return Task.CompletedTask;
+    }
+}

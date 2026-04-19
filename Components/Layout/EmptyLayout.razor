@@ -1,0 +1,13 @@
+@inherits LayoutComponentBase
+
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider FullWidth="true" MaxWidth="MaxWidth.Medium" />
+<MudSnackbarProvider />
+
+<div class="auth-shell">
+    <div class="auth-backdrop"></div>
+    <div class="auth-card-shell">
+        @Body
+    </div>
+</div>

@@ -1,0 +1,20 @@
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudText Typo="Typo.h6">@Model.Name</MudText>
+            <MudDivider />
+            <MudText Typo="Typo.body1">Category ID: @Model.Id</MudText>
+            <MudText Typo="Typo.body1">Assigned documents: @Model.Documents.Count</MudText>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Close">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialogInstance { get; set; } = default!;
+    [Parameter] public Category Model { get; set; } = new();
+
+    private void Close() => MudDialogInstance.Close();
+}

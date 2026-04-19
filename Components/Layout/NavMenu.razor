@@ -1,0 +1,15 @@
+<MudNavMenu Class="nav-menu-shell">
+    <MudText Typo="Typo.overline" Class="nav-caption">Workspace</MudText>
+    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Home</MudNavLink>
+    <MudNavLink Href="/dashboard" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
+    <MudNavLink Href="/documents" Icon="@Icons.Material.Filled.Description">Documents</MudNavLink>
+
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <MudDivider Class="my-4" />
+            <MudText Typo="Typo.overline" Class="nav-caption">Administration</MudText>
+            <MudNavLink Href="/categories" Icon="@Icons.Material.Filled.Category">CategoryManagement</MudNavLink>
+            <MudNavLink Href="/users" Icon="@Icons.Material.Filled.People">UserManagement</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+</MudNavMenu>

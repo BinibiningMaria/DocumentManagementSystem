@@ -1,0 +1,66 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@layout EmptyLayout
+
+<PageTitle>Login</PageTitle>
+
+<MudPaper Class="auth-panel" Elevation="0">
+    <MudText Typo="Typo.h4" GutterBottom="true">Sign in</MudText>
+    <MudText Typo="Typo.body2" Class="mb-4">Enter your username and password. The system automatically detects your account role from the database.</MudText>
+
+    @if (ShowError)
+    {
+        <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mb-4">
+            Invalid username or password.
+        </MudAlert>
+    }
+
+    <form method="post" action="/auth/login" data-enhance="false">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@ResolvedReturnUrl" />
+        <MudStack Spacing="2">
+            <div class="login-field">
+                <label class="login-label" for="username">Username</label>
+                <input class="login-input" id="username" name="username" type="text" autocomplete="username" @bind="_username" required />
+            </div>
+            <div class="login-field">
+                <label class="login-label" for="password">Password</label>
+                <div class="password-input-shell">
+                    <input class="login-input password-input"
+                           id="password"
+                           name="password"
+                           type="@(_showPassword ? "text" : "password")"
+                           autocomplete="current-password"
+                           @bind="_password"
+                           required />
+                    <button type="button" class="password-visibility-button" @onclick="TogglePasswordVisibility">
+                        @(_showPassword ? "Hide" : "Show")
+                    </button>
+                </div>
+            </div>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">Sign in</MudButton>
+            <MudText Typo="Typo.body2" Align="Align.Center">
+                Don't have an account?
+                <MudLink Href="/register">Click here</MudLink>
+            </MudText>
+        </MudStack>
+    </form>
+</MudPaper>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+
+    private string _username = string.Empty;
+    private string _password = string.Empty;
+    private bool _showPassword;
+
+    private bool ShowError => Error == "1";
+
+    private string ResolvedReturnUrl => string.IsNullOrWhiteSpace(ReturnUrl) ? "/" : ReturnUrl!;
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
+}

@@ -1,0 +1,112 @@
+@page "/categories"
+@page "/categorymanagement"
+@attribute [Authorize(Roles = "Admin")]
+@inject ICategoryService CategoryService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Categories</PageTitle>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+    <div>
+        <MudText Typo="Typo.h4">Category Management</MudText>
+        <MudText Typo="Typo.body2">Create, edit, and remove document categories.</MudText>
+    </div>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OpenCreateDialogAsync">Add category</MudButton>
+</MudStack>
+
+<MudPaper Class="table-shell" Elevation="0">
+    <MudTable Items="_categories" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>Name</MudTh>
+            <MudTh>Documents</MudTh>
+            <MudTh class="text-end">Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Name">@context.Name</MudTd>
+            <MudTd DataLabel="Documents">@context.Documents.Count</MudTd>
+            <MudTd DataLabel="Actions" Class="text-end">
+                <MudButton Variant="Variant.Text" Color="Color.Info" OnClick="() => OpenViewDialogAsync(context)">View</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="() => OpenEditDialogAsync(context)">Edit</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Error" Disabled="@(context.Documents.Count > 0)" OnClick="() => DeleteAsync(context.Id)">Delete</MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private readonly DialogOptions _dialogOptions = new() { CloseOnEscapeKey = true, MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+    private List<Category> _categories = [];
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => _categories = await CategoryService.GetAllAsync();
+
+    private async Task OpenViewDialogAsync(Category category)
+    {
+        await DialogService.ShowAsync<CategoryDetailsDialog>(
+            "View category",
+            new DialogParameters
+            {
+                ["Model"] = category
+            },
+            _dialogOptions);
+    }
+
+    private async Task OpenCreateDialogAsync()
+    {
+        var dialog = await DialogService.ShowAsync<CategoryDialog>("Add category", new DialogParameters { ["Model"] = new Category() }, _dialogOptions);
+        var result = await dialog.Result;
+        if (result?.Canceled != false || result.Data is not Category category)
+        {
+            return;
+        }
+
+        await ExecuteAsync(() => CategoryService.CreateAsync(category), "Category created successfully.");
+    }
+
+    private async Task OpenEditDialogAsync(Category category)
+    {
+        var dialog = await DialogService.ShowAsync<CategoryDialog>("Edit category", new DialogParameters { ["Model"] = new Category { Id = category.Id, Name = category.Name } }, _dialogOptions);
+        var result = await dialog.Result;
+        if (result?.Canceled != false || result.Data is not Category updatedCategory)
+        {
+            return;
+        }
+
+        await ExecuteAsync(() => CategoryService.UpdateAsync(updatedCategory), "Category updated successfully.");
+    }
+
+    private async Task DeleteAsync(int id)
+    {
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>(
+            "Delete category",
+            new DialogParameters
+            {
+                ["Message"] = "Delete this category? Existing documents must not depend on it.",
+                ["ConfirmText"] = "Delete"
+            },
+            _dialogOptions);
+        var result = await dialog.Result;
+        if (result?.Canceled != false || result.Data is not bool confirmed || !confirmed)
+        {
+            return;
+        }
+
+        await ExecuteAsync(() => CategoryService.DeleteAsync(id), "Category deleted successfully.");
+    }
+
+    private async Task ExecuteAsync(Func<Task> action, string successMessage)
+    {
+        try
+        {
+            await action();
+            Snackbar.Add(successMessage, Severity.Success);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+}

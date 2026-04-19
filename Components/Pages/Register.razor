@@ -1,0 +1,95 @@
+@page "/register"
+@attribute [AllowAnonymous]
+@layout EmptyLayout
+@inject IUserService UserService
+@inject NavigationManager NavigationManager
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Register</PageTitle>
+
+<MudPaper Class="auth-panel" Elevation="0">
+    <MudText Typo="Typo.h4" GutterBottom="true">Register Account</MudText>
+    <MudText Typo="Typo.body2" Class="mb-4">Create a new staff or admin account by completing all fields below.</MudText>
+
+    <MudStack Spacing="2">
+        <MudTextField @bind-Value="_model.Username" Label="Username" Variant="Variant.Outlined" Immediate="true" Required="true" />
+        <MudTextField @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined" InputType="InputType.Email" Required="true" />
+        <MudTextField @bind-Value="_model.FirstName" Label="Firstname" Variant="Variant.Outlined" Required="true" />
+        <MudTextField @bind-Value="_model.LastName" Label="Lastname" Variant="Variant.Outlined" Required="true" />
+        <MudSelect T="UserRole" @bind-Value="_model.Role" Label="Role" Variant="Variant.Outlined">
+            <MudSelectItem T="UserRole" Value="@UserRole.Staff">Staff</MudSelectItem>
+            <MudSelectItem T="UserRole" Value="@UserRole.Admin">Admin</MudSelectItem>
+        </MudSelect>
+        <MudTextField @bind-Value="_model.Password"
+                      Label="Password"
+                      Variant="Variant.Outlined"
+                      InputType="@PasswordInputType"
+                      Adornment="Adornment.End"
+                      AdornmentIcon="@PasswordIcon"
+                      OnAdornmentClick="@(() => _showPassword = !_showPassword)"
+                      Required="true" />
+        <MudTextField @bind-Value="_confirmPassword"
+                      Label="Confirm Password"
+                      Variant="Variant.Outlined"
+                      InputType="@ConfirmPasswordInputType"
+                      Adornment="Adornment.End"
+                      AdornmentIcon="@ConfirmPasswordIcon"
+                      OnAdornmentClick="@(() => _showConfirmPassword = !_showConfirmPassword)"
+                      Required="true" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="RegisterAsync">Register</MudButton>
+        <MudButton Variant="Variant.Text" Href="/login">Back to login</MudButton>
+    </MudStack>
+</MudPaper>
+
+@code {
+    private User _model = new() { Role = UserRole.Staff };
+    private string _confirmPassword = string.Empty;
+    private bool _showPassword;
+    private bool _showConfirmPassword;
+
+    private InputType PasswordInputType => _showPassword ? InputType.Text : InputType.Password;
+    private InputType ConfirmPasswordInputType => _showConfirmPassword ? InputType.Text : InputType.Password;
+    private string PasswordIcon => _showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility;
+    private string ConfirmPasswordIcon => _showConfirmPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility;
+
+    private async Task RegisterAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_model.Username) ||
+            string.IsNullOrWhiteSpace(_model.Email) ||
+            string.IsNullOrWhiteSpace(_model.FirstName) ||
+            string.IsNullOrWhiteSpace(_model.LastName) ||
+            string.IsNullOrWhiteSpace(_model.Password) ||
+            string.IsNullOrWhiteSpace(_confirmPassword))
+        {
+            Snackbar.Add("Please complete all registration fields.", Severity.Error);
+            return;
+        }
+
+        if (_model.Password != _confirmPassword)
+        {
+            Snackbar.Add("Password and confirm password do not match.", Severity.Error);
+            return;
+        }
+
+        var result = await UserService.RegisterAsync(_model);
+        if (!result.Succeeded)
+        {
+            Snackbar.Add(result.Message, Severity.Error);
+            return;
+        }
+
+        var dialog = await DialogService.ShowAsync<MessageDialog>(
+            "Registration complete",
+            new DialogParameters
+            {
+                ["Title"] = "Registration complete",
+                ["Message"] = "Successful Registered!",
+                ["ConfirmText"] = "Go to login"
+            });
+
+        await dialog.Result;
+
+        NavigationManager.NavigateTo("/login");
+    }
+}

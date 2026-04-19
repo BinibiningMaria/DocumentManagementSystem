@@ -1,0 +1,59 @@
+@page "/"
+@page "/home"
+@attribute [Authorize]
+@inject IDocumentService DocumentService
+@inject ICategoryService CategoryService
+@inject IUserService UserService
+@inject CustomAuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Home</PageTitle>
+
+<MudStack Spacing="3">
+    <MudPaper Class="hero-panel" Elevation="0">
+        <MudText Typo="Typo.h4" GutterBottom="true">Welcome back, @DisplayName</MudText>
+        <MudText Typo="Typo.body1" Class="mb-4">This workspace keeps document operations clean, role-aware, and easy to manage.</MudText>
+        <MudStack Row="true" Spacing="2">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/documents">Open documents</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Href="/dashboard">View dashboard</MudButton>
+        </MudStack>
+    </MudPaper>
+
+    <MudGrid>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="metric-card" Elevation="0">
+                <MudText Typo="Typo.overline">Your role</MudText>
+                <MudText Typo="Typo.h5">@_session?.Role</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="metric-card" Elevation="0">
+                <MudText Typo="Typo.overline">Visible documents</MudText>
+                <MudText Typo="Typo.h5">@_documentCount</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="metric-card" Elevation="0">
+                <MudText Typo="Typo.overline">Available categories</MudText>
+                <MudText Typo="Typo.h5">@_categoryCount</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+</MudStack>
+
+@code {
+    private AuthenticatedUserSession? _session;
+    private int _documentCount;
+    private int _categoryCount;
+    private string DisplayName => string.IsNullOrWhiteSpace(_session?.FirstName) ? _session?.Username ?? "User" : _session.FirstName;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _session = await AuthStateProvider.GetCurrentUserSessionAsync();
+        var role = ParseRole(_session?.Role);
+        _documentCount = (await DocumentService.GetVisibleDocumentsAsync(role, _session?.UserId)).Count;
+        _categoryCount = await CategoryService.CountAsync();
+    }
+
+    private static UserRole ParseRole(string? role) =>
+        Enum.TryParse<UserRole>(role, out var parsedRole) ? parsedRole : UserRole.Staff;
+}
